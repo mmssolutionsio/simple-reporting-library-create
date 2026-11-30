@@ -57,6 +57,24 @@ export function localPackage(local, name) {
   return existsSync(monorepo) ? monorepo : join(dir, `simple-reporting-library-${name}`)
 }
 
+/**
+ * Version range of core/livingdocs, in lockstep with this package. When this package was
+ * published under another name (package.json `srl.packages`, set by the GitHub Packages
+ * workflow), the project gets an npm alias, so the code keeps importing `@simple-reporting/*`:
+ * `"@simple-reporting/core": "npm:@acme/srl-core@^2.0.0"`.
+ */
+export function dependencySpec(key, own) {
+  const range = `^${own.version}`
+  const published = own.srl?.packages?.[key]
+  return published ? `npm:${published}@${range}` : range
+}
+
+/** `npm create` argument of this package: @scope/create → @scope, @scope/create-x → @scope/x. */
+export function createCommand(name) {
+  const match = /^(@[^/]+)\/create(?:-(.+))?$/.exec(name)
+  return match ? (match[2] ? `${match[1]}/${match[2]}` : match[1]) : name
+}
+
 export async function create(options) {
   const target = resolve(options.folder)
   if (existsSync(target) && readdirSync(target).length) throw new Error(`${target} exists and is not empty.`)
@@ -71,9 +89,11 @@ export async function create(options) {
   const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'))
   pkg.name = options.name ?? packageName(target)
   pkg.version = '0.0.1'
-  const coreRange = `^${ownPackage.version}`
-  pkg.dependencies['@simple-reporting/core'] = options.local ? `file:${localPackage(options.local, 'core')}` : coreRange
-  pkg.dependencies['@simple-reporting/livingdocs'] = options.local ? `file:${localPackage(options.local, 'livingdocs')}` : coreRange
+  for (const key of ['core', 'livingdocs']) {
+    pkg.dependencies[`@simple-reporting/${key}`] = options.local
+      ? `file:${localPackage(options.local, key)}`
+      : dependencySpec(key, ownPackage)
+  }
   if (options.livingdocs) pkg.dependencies[options.livingdocs] = 'latest'
   writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`)
 
@@ -98,7 +118,7 @@ export async function main(argv) {
   p.intro(`@simple-reporting/create ${ownPackage.version}`)
   let folder = args.folder
   if (!folder) {
-    if (args.yes) throw new Error('Pass the project folder: npm create @simple-reporting@alpha <folder>')
+    if (args.yes) throw new Error(`Pass the project folder: npm create ${createCommand(ownPackage.name)}@alpha <folder>`)
     const answer = await p.text({ message: 'Project folder', placeholder: 'my-report' })
     if (p.isCancel(answer)) return p.cancel('Cancelled.')
     folder = answer

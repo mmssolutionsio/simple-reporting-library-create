@@ -12,8 +12,8 @@ It copies the project template, installs `@simple-reporting/core` and
 
 ## GitHub Packages (multivisio)
 
-The multivisio copy of this repository publishes this package as `@multivisio/create-srl`, core
-and livingdocs as `@multivisio/srl-core` and `@multivisio/srl-livingdocs`
+The multivisio copy of this repository publishes this package as `@multivisio/create-simple-reporting-library`, core
+and livingdocs as `@multivisio/simple-reporting-library-core` and `@multivisio/simple-reporting-library-livingdocs`
 (`.github/workflows/publish-github-packages.yml`). One-time setup, `~/.npmrc` with a classic token
 with `read:packages`:
 
@@ -23,12 +23,12 @@ with `read:packages`:
 ```
 
 ```bash
-npm create @multivisio/srl@alpha my-report
+npm create @multivisio/simple-reporting-library@alpha my-report
 ```
 
 The workflow writes `srl.packages` into the published package.json; new projects then get npm
 aliases, so the code keeps `@simple-reporting/*`:
-`"@simple-reporting/core": "npm:@multivisio/srl-core@^<version>"`.
+`"@simple-reporting/core": "npm:@multivisio/simple-reporting-library-core@^<version>"`.
 
 Local development against the clones (folder with `simple-reporting-library-core` and
 `-livingdocs` side by side): `node index.mjs my-report --local ..`.

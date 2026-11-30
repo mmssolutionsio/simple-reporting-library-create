@@ -1,4 +1,4 @@
-// npm create @simple-reporting@alpha <folder> [--livingdocs <pkg>|none] [--yes] [--no-install] [--no-git]
+// npm create @simple-reporting@alpha <folder> [--livingdocs <pkg>|none] [--yes] [--no-install] [--no-git] [--local <dir>]
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
@@ -33,7 +33,7 @@ export function parseCliArgs(argv) {
       'no-install': { type: 'boolean' },
       git: { type: 'boolean', default: true },
       'no-git': { type: 'boolean' },
-      // local development: use file: links to the monorepo packages
+      // local development: file: links to the local clones (see localPackage)
       local: { type: 'string' },
     },
   })
@@ -45,6 +45,16 @@ export function parseCliArgs(argv) {
     git: values.git && !values['no-git'],
     local: values.local,
   }
+}
+
+/**
+ * --local <dir>: folder with the clones side by side (simple-reporting-library-core,
+ * simple-reporting-library-livingdocs); the old monorepo layout (packages/core) still works.
+ */
+export function localPackage(local, name) {
+  const dir = resolve(local)
+  const monorepo = join(dir, 'packages', name)
+  return existsSync(monorepo) ? monorepo : join(dir, `simple-reporting-library-${name}`)
 }
 
 export async function create(options) {
@@ -62,8 +72,8 @@ export async function create(options) {
   pkg.name = options.name ?? packageName(target)
   pkg.version = '0.0.1'
   const coreRange = `^${ownPackage.version}`
-  pkg.dependencies['@simple-reporting/core'] = options.local ? `file:${join(options.local, 'packages/core')}` : coreRange
-  pkg.dependencies['@simple-reporting/livingdocs'] = options.local ? `file:${join(options.local, 'packages/livingdocs')}` : coreRange
+  pkg.dependencies['@simple-reporting/core'] = options.local ? `file:${localPackage(options.local, 'core')}` : coreRange
+  pkg.dependencies['@simple-reporting/livingdocs'] = options.local ? `file:${localPackage(options.local, 'livingdocs')}` : coreRange
   if (options.livingdocs) pkg.dependencies[options.livingdocs] = 'latest'
   writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`)
 
